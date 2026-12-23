@@ -6,6 +6,10 @@ Você diz o produto e o preço, e o bot cria o produto, o preço e o link no Str
 
 > Projeto de estudo. Use apenas com a chave de **teste** do Stripe.
 
+![Conversa no WhatsApp: o usuário confirma a consulta, recebe o link de pagamento e o sistema avisa que o pagamento foi confirmado](docs/whatsapp.png)
+
+*Em uso no WhatsApp, em um projeto de agendamento de consultas, com pagamento de teste.*
+
 ## O que ele faz
 
 - Cria links de pagamento a partir de frases como "Curso de Python por R$ 150".
@@ -76,3 +80,10 @@ flowchart LR
 | `ask_for_product_details` | Pede o nome e o preço |
 
 O código principal está em `bot.py`, e as ferramentas em `app/stripe_tool.py`.
+
+## Uso no WhatsApp
+
+No projeto do print, este agente foi publicado com duas peças que não fazem parte deste repositório:
+
+- **[Z-API](https://www.z-api.io/):** recebe e envia as mensagens do WhatsApp.
+- **[agent-service-toolkit](https://github.com/JoshuaC215/agent-service-toolkit):** executa e gerencia o agente como serviço.
