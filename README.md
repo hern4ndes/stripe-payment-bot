@@ -1,6 +1,6 @@
 # Payment Bot
 
-Bot de terminal que cria links de pagamento no Stripe a partir de uma conversa em português. Usa LangGraph para o fluxo do agente e o GPT-4o para entender o pedido.
+Agente de IA que cria links de pagamento no Stripe a partir de uma conversa em português. Usa LangGraph para o fluxo e o GPT-4o para entender o pedido.
 
 Você diz o produto e o preço, e o bot cria o produto, o preço e o link no Stripe. Se faltar alguma informação, ele pergunta.
 
@@ -11,7 +11,7 @@ Você diz o produto e o preço, e o bot cria o produto, o preço e o link no Str
 - Cria links de pagamento a partir de frases como "Curso de Python por R$ 150".
 - Lembra do que foi dito na conversa, até você sair ou digitar `resetar`.
 - Gera um ID para cada cliente, usado para consultar o pagamento depois.
-- Verifica a cada 30 segundos se algum pagamento foi concluído e avisa no terminal.
+- Verifica a cada 30 segundos se algum pagamento foi concluído e avisa.
 
 ## Como rodar
 
@@ -64,7 +64,7 @@ flowchart LR
     U[Mensagem] --> A[Agente GPT-4o]
     A -->|precisa de uma ação| F[Ferramenta do Stripe]
     F --> A
-    A -->|resposta pronta| R[Terminal]
+    A -->|resposta pronta| R[Usuário]
 ```
 
 | Ferramenta | Função |
