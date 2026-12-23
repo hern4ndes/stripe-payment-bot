@@ -65,20 +65,32 @@ class PaymentMonitor:
         self.processed_payments = set()
         self.monitoring = False
         self.monitor_thread = None
+        # Na primeira verificação, busca também os últimos 10 minutos
+        self.last_check = int(time.time()) - 600
     
     def check_new_payments(self):
         """Verifica novos pagamentos automaticamente."""
         try:
-            # Busca sessões dos últimos 10 minutos
-            sessions = stripe.checkout.Session.list(
-                created={'gte': int(time.time()) - 600},  # Últimos 10 minutos
-                limit=20
+            check_started = int(time.time())
+            
+            # Busca pela data do pagamento, não pela abertura do checkout.
+            # O minuto extra cobre eventos que chegam atrasados à API.
+            events = stripe.Event.list(
+                types=[
+                    'checkout.session.completed',
+                    'checkout.session.async_payment_succeeded',
+                ],
+                created={'gte': self.last_check - 60},
+                limit=100
             )
             
-            for session in sessions.data:
+            for event in events.auto_paging_iter():
+                session = event.data.object
                 if session.payment_status == 'paid' and session.id not in self.processed_payments:
                     self.processed_payments.add(session.id)
                     self.notify_payment_success(session)
+            
+            self.last_check = check_started
                     
         except Exception as e:
             print(f"❌ Erro no monitoramento: {e}")
@@ -144,35 +156,38 @@ def call_model(state: AgentState):
     """Chama o modelo de linguagem para obter a próxima ação."""
     print("---CHAMANDO O MODELO---")
     
-    messages = state["messages"]
-    if len(messages) == 1:
-        messages = [SystemMessage(content=system_prompt)] + messages
+    # O prompt não fica salvo no estado, então precisa ir em toda chamada
+    messages = [SystemMessage(content=system_prompt)] + state["messages"]
     
     response = model_with_tools.invoke(messages)
     return {"messages": [response]}
 
 def call_tool(state: AgentState):
-    """Executa a ferramenta chamada pelo modelo."""
+    """Executa todas as ferramentas chamadas pelo modelo."""
     print("---EXECUTANDO A FERRAMENTA---")
     last_message = state["messages"][-1]
     
-    tool_call = last_message.tool_calls[0]
-    print(f"DEBUG: tool_call = {tool_call}")
-    
-    try:
-        tool_name = tool_call['name']
-        tool = tools_dict.get(tool_name)
+    # A OpenAI exige uma resposta para cada tool_call da mensagem
+    results = []
+    for tool_call in last_message.tool_calls:
+        print(f"DEBUG: tool_call = {tool_call}")
         
-        if tool:
-            tool_output = tool.invoke(tool_call['args'])
-        else:
-            tool_output = f"Unknown tool: {tool_name}"
+        try:
+            tool_name = tool_call['name']
+            tool = tools_dict.get(tool_name)
             
-    except Exception as e:
-        print(f"ERRO na execução da ferramenta: {e}")
-        tool_output = f"Erro ao executar a ferramenta: {str(e)}"
+            if tool:
+                tool_output = tool.invoke(tool_call['args'])
+            else:
+                tool_output = f"Unknown tool: {tool_name}"
+                
+        except Exception as e:
+            print(f"ERRO na execução da ferramenta: {e}")
+            tool_output = f"Erro ao executar a ferramenta: {str(e)}"
+        
+        results.append(ToolMessage(content=str(tool_output), tool_call_id=tool_call['id']))
 
-    return {"messages": [ToolMessage(content=str(tool_output), tool_call_id=tool_call['id'])]}
+    return {"messages": results}
 
 def should_continue(state: AgentState):
     """Decide para qual nó ir a seguir."""
