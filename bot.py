@@ -7,6 +7,7 @@ from datetime import datetime
 
 from dotenv import load_dotenv
 from langchain_core.messages import BaseMessage, HumanMessage, AIMessage, ToolMessage, SystemMessage
+from langchain_core.runnables import RunnableConfig
 from langchain_openai import ChatOpenAI
 from langgraph.graph import StateGraph, END
 
@@ -162,7 +163,7 @@ def call_model(state: AgentState):
     response = model_with_tools.invoke(messages)
     return {"messages": [response]}
 
-def call_tool(state: AgentState):
+def call_tool(state: AgentState, config: RunnableConfig):
     """Executa todas as ferramentas chamadas pelo modelo."""
     print("---EXECUTANDO A FERRAMENTA---")
     last_message = state["messages"][-1]
@@ -177,7 +178,7 @@ def call_tool(state: AgentState):
             tool = tools_dict.get(tool_name)
             
             if tool:
-                tool_output = tool.invoke(tool_call['args'])
+                tool_output = tool.invoke(tool_call['args'], config)
             else:
                 tool_output = f"Unknown tool: {tool_name}"
                 

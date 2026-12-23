@@ -8,7 +8,7 @@ Você diz o produto e o preço, e o bot cria o produto, o preço e o link no Str
 
 ![Conversa no WhatsApp: o usuário confirma a consulta, recebe o link de pagamento e o sistema avisa que o pagamento foi confirmado](docs/whatsapp.png)
 
-*Em uso no WhatsApp, em um projeto de agendamento de consultas, com pagamento de teste.*
+*A ferramenta de pagamento em uso em um agente de agendamento de consultas no WhatsApp, com pagamento de teste.*
 
 ## O que ele faz
 
@@ -83,7 +83,28 @@ O código principal está em `bot.py`, e as ferramentas em `app/stripe_tool.py`.
 
 ## Uso no WhatsApp
 
-No projeto do print, este agente foi publicado com duas peças que não fazem parte deste repositório:
+A ferramenta de pagamento deste projeto foi usada em um agente de agendamento de consultas no WhatsApp, o do print. Três peças trabalham juntas:
 
 - **[Z-API](https://www.z-api.io/):** recebe e envia as mensagens do WhatsApp.
-- **[agent-service-toolkit](https://github.com/JoshuaC215/agent-service-toolkit):** executa e gerencia o agente como serviço.
+- **[whatsapp_webhook](https://github.com/hern4ndes/whatsapp_webhook):** liga a Z-API ao agente e avisa quando o pagamento é confirmado.
+- **[agent-service-toolkit](https://github.com/JoshuaC215/agent-service-toolkit):** executa o agente como serviço.
+
+Para usar este agente do mesmo jeito:
+
+1. Copie `bot.py` para `src/agents/payment_agent.py` e `app/stripe_tool.py` para `src/agents/stripe_tool.py`, no toolkit.
+2. No `payment_agent.py`, troque `from app.stripe_tool import` por `from agents.stripe_tool import`.
+3. Instale o Stripe no toolkit com `uv add "stripe>=12.4,<13"` e coloque `STRIPE_API_KEY` no `.env` dele.
+4. Registre o agente em `src/agents/agents.py`:
+
+   ```python
+   from agents.payment_agent import app as payment_agent
+
+   agents = {
+       # ...
+       "payment-agent": Agent(description="Cria links de pagamento.", graph_like=payment_agent),
+   }
+   ```
+
+5. No `whatsapp_webhook`, use `AGENT_ID=payment-agent`.
+
+O webhook envia o telefone da pessoa em `agent_config`, e a ferramenta grava esse telefone no link. É assim que o aviso de pagamento chega a quem pagou.

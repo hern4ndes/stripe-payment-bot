@@ -2,6 +2,7 @@ import stripe
 import os
 from datetime import datetime
 from dotenv import load_dotenv
+from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 
 # Carrega as variáveis de ambiente do arquivo .env
@@ -20,7 +21,7 @@ def ask_for_product_details() -> str:
     return "Para criar um link de pagamento, preciso de algumas informações:\n\n📦 Nome do produto\n💰 Preço (em reais)\n\nPor favor, me informe esses dados. Exemplo: 'Curso de Python por R$ 99,90'"
 
 @tool
-def create_stripe_payment_link(product_name: str, price_in_cents: int, currency: str = "brl", customer_id: str = None) -> str:
+def create_stripe_payment_link(product_name: str, price_in_cents: int, config: RunnableConfig, currency: str = "brl", customer_id: str = None) -> str:
     """
     Cria um produto e um link de pagamento no Stripe com identificador único.
     Args:
@@ -40,6 +41,16 @@ def create_stripe_payment_link(product_name: str, price_in_cents: int, currency:
         # Gera um ID único se não foi fornecido
         if not customer_id:
             customer_id = f"customer_{uuid.uuid4().hex[:8]}"
+        
+        metadata = {
+            "customer_id": customer_id,
+            "product_name": product_name,
+            "created_by": "payment_bot"
+        }
+        # O telefone vem de quem chama o agente (ex.: WhatsApp), não do modelo
+        phone_number = config.get("configurable", {}).get("phone_number")
+        if phone_number:
+            metadata["phone_number"] = phone_number
         
         print(f"📦 Criando produto no Stripe: {product_name}")
         # 1. Criar o Produto
@@ -63,11 +74,7 @@ def create_stripe_payment_link(product_name: str, price_in_cents: int, currency:
                     "custom_message": f"Pagamento concluído com sucesso! ID: {customer_id}"
                 }
             },
-            metadata={
-                "customer_id": customer_id,
-                "product_name": product_name,
-                "created_by": "payment_bot"
-            }
+            metadata=metadata
         )
 
         print(f"✅ Link gerado com sucesso: {payment_link.url}")
