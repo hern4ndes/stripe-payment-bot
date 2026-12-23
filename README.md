@@ -1,27 +1,29 @@
+English | **[Português](README.pt-BR.md)**
+
 # Payment Bot
 
-Agente de IA que cria links de pagamento no Stripe a partir de uma conversa em português. Usa LangGraph para o fluxo e o GPT-4o para entender o pedido.
+An AI agent that creates Stripe payment links from a conversation. It uses LangGraph for the agent flow and GPT-4o to understand the request. The agent talks to customers in Brazilian Portuguese.
 
-Você diz o produto e o preço, e o bot cria o produto, o preço e o link no Stripe. Se faltar alguma informação, ele pergunta.
+You tell it the product and the price, and it creates the product, the price and the payment link in Stripe. If something is missing, it asks.
 
-> Projeto de estudo. Use apenas com a chave de **teste** do Stripe.
+> Study project. Use it only with a Stripe **test** key.
 
-![Conversa no WhatsApp: o usuário confirma a consulta, recebe o link de pagamento e o sistema avisa que o pagamento foi confirmado](docs/whatsapp.png)
+![WhatsApp conversation in Portuguese: the user confirms an appointment, receives a payment link, and gets a message once the payment is confirmed](docs/whatsapp.png)
 
-*A ferramenta de pagamento em uso em um agente de agendamento de consultas no WhatsApp, com pagamento de teste.*
+*The payment tool in use inside an appointment scheduling agent on WhatsApp, with a test payment. The user confirms the appointment, gets the link, and is notified once it is paid.*
 
-## O que ele faz
+## What it does
 
-- Cria links de pagamento a partir de frases como "Curso de Python por R$ 150".
-- Lembra do que foi dito na conversa, até você sair ou digitar `resetar`.
-- Gera um ID para cada cliente, usado para consultar o pagamento depois.
-- Verifica a cada 30 segundos se algum pagamento foi concluído e avisa.
+- Creates payment links from messages such as "Curso de Python por R$ 150" (Python course for R$ 150).
+- Remembers the conversation until you leave or type `resetar`.
+- Generates an ID for each customer, used to look up the payment later.
+- Checks every 30 seconds for completed payments and lets you know.
 
-## Como rodar
+## Getting started
 
-Você precisa de Python 3.11 ou mais novo, [Poetry](https://python-poetry.org/), uma chave da OpenAI e uma chave de teste do Stripe.
+You need Python 3.11 or later, [Poetry](https://python-poetry.org/), an OpenAI key and a Stripe test key.
 
-1. Clone e instale:
+1. Clone and install:
 
    ```bash
    git clone https://github.com/hern4ndes/stripe-payment-bot.git
@@ -29,82 +31,84 @@ Você precisa de Python 3.11 ou mais novo, [Poetry](https://python-poetry.org/),
    poetry install
    ```
 
-2. Crie um arquivo `.env` na raiz do projeto:
+2. Create a `.env` file in the project root:
 
    ```env
-   OPENAI_API_KEY=sua_chave_da_openai
-   STRIPE_API_KEY=sk_test_sua_chave
+   OPENAI_API_KEY=your_openai_key
+   STRIPE_API_KEY=sk_test_your_key
    ```
 
-3. Inicie o bot:
+3. Start the bot:
 
    ```bash
    poetry run python bot.py
    ```
 
-## Exemplo de conversa
+## Example conversation
+
+Translated from Portuguese:
 
 ```text
-Você: Curso de Python
-Bot: Ótimo! Qual o preço do Curso de Python?
+You: Python course
+Bot: Great! What is the price of the Python course?
 
-Você: 150 reais
-Bot: Pronto! O link do Curso de Python por R$ 150,00 é https://buy.stripe.com/test_...
-     ID do cliente: customer_abc12345
+You: 150 reais
+Bot: Done! Here is the link for the Python course at R$ 150.00: https://buy.stripe.com/test_...
+     Customer ID: customer_abc12345
 ```
 
-As respostas são geradas pelo modelo, então o texto varia.
+The model writes the replies, so the wording varies.
 
-| Comando | O que faz |
+| Command | What it does |
 |---|---|
-| `verificar cliente customer_abc12345` | Consulta o pagamento daquele cliente |
-| `resetar` | Apaga a conversa e começa de novo |
-| `sair` | Encerra o bot |
+| `verificar cliente customer_abc12345` | Looks up that customer's payment |
+| `resetar` | Clears the conversation and starts over |
+| `sair` | Exits the bot |
 
-## Como funciona
+## How it works
 
 ```mermaid
 flowchart LR
-    U[Mensagem] --> A[Agente GPT-4o]
-    A -->|precisa de uma ação| F[Ferramenta do Stripe]
+    U[Message] --> A[GPT-4o agent]
+    A -->|needs an action| F[Stripe tool]
     F --> A
-    A -->|resposta pronta| R[Usuário]
+    A -->|answer ready| R[User]
 ```
 
-| Ferramenta | Função |
+| Tool | Purpose |
 |---|---|
-| `create_stripe_payment_link` | Cria o produto, o preço e o link |
-| `check_customer_payment` | Consulta o pagamento pelo ID do cliente |
-| `check_payment_status` | Consulta uma sessão de checkout pelo ID |
-| `send_payment_notification` | Busca o pagamento de um link e monta o resumo |
-| `ask_for_product_details` | Pede o nome e o preço |
+| `create_stripe_payment_link` | Creates the product, the price and the link |
+| `check_customer_payment` | Looks up a payment by customer ID |
+| `check_payment_status` | Looks up a checkout session by ID |
+| `send_payment_notification` | Finds the payment for a link and builds a summary |
+| `ask_for_product_details` | Asks for the name and the price |
 
-O código principal está em `bot.py`, e as ferramentas em `app/stripe_tool.py`.
+The main code is in `bot.py`, and the tools are in `app/stripe_tool.py`.
 
-## Uso no WhatsApp
+## Using it on WhatsApp
 
-A ferramenta de pagamento deste projeto foi usada em um agente de agendamento de consultas no WhatsApp, o do print. Três peças trabalham juntas:
+The payment tool in this project was used in an appointment scheduling agent on WhatsApp, the one in the screenshot. Three pieces work together:
 
-- **[Z-API](https://www.z-api.io/):** recebe e envia as mensagens do WhatsApp.
-- **[whatsapp_webhook](https://github.com/hern4ndes/whatsapp_webhook):** liga a Z-API ao agente e avisa quando o pagamento é confirmado.
-- **[agent-service-toolkit](https://github.com/JoshuaC215/agent-service-toolkit):** executa o agente como serviço.
+- **[Z-API](https://www.z-api.io/):** sends and receives the WhatsApp messages.
+- **[whatsapp_webhook](https://github.com/hern4ndes/whatsapp_webhook):** connects Z-API to the agent and notifies the person when the payment is confirmed.
+- **[agent-service-toolkit](https://github.com/JoshuaC215/agent-service-toolkit):** runs the agent as a service.
 
-Para usar este agente do mesmo jeito:
+To run this agent the same way:
 
-1. Copie `bot.py` para `src/agents/payment_agent.py` e `app/stripe_tool.py` para `src/agents/stripe_tool.py`, no toolkit.
-2. No `payment_agent.py`, troque `from app.stripe_tool import` por `from agents.stripe_tool import`.
-3. Instale o Stripe no toolkit com `uv add "stripe>=12.4,<13"` e coloque `STRIPE_API_KEY` no `.env` dele.
-4. Registre o agente em `src/agents/agents.py`:
+1. In the toolkit, copy `bot.py` to `src/agents/payment_agent.py` and `app/stripe_tool.py` to `src/agents/stripe_tool.py`.
+2. In `payment_agent.py`, change `from app.stripe_tool import` to `from agents.stripe_tool import`.
+3. Install Stripe in the toolkit with `uv add "stripe>=12.4,<13"` and add `STRIPE_API_KEY` to its `.env`.
+4. Register the agent in `src/agents/agents.py`:
 
    ```python
    from agents.payment_agent import app as payment_agent
 
    agents = {
        # ...
-       "payment-agent": Agent(description="Cria links de pagamento.", graph_like=payment_agent),
+       "payment-agent": Agent(description="Creates payment links.", graph_like=payment_agent),
    }
    ```
 
-5. No `whatsapp_webhook`, use `AGENT_ID=payment-agent`.
+5. In `whatsapp_webhook`, set `AGENT_ID=payment-agent`.
 
-O webhook envia o telefone da pessoa em `agent_config`, e a ferramenta grava esse telefone no link. É assim que o aviso de pagamento chega a quem pagou.
+The webhook sends the person's phone number in `agent_config`, and the tool stores it in the payment link. That is how the payment notification reaches the person who paid.
